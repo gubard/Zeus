@@ -41,7 +41,7 @@ public static class ServiceCollectionExtension
 
         public IServiceCollection AddZeusDb(string name)
         {
-            return serviceCollection.AddScoped<IDbConnectionFactory>(sp =>
+            return serviceCollection.AddScoped<IAdoDatabase>(sp =>
             {
                 var httpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>();
                 var userId = httpContextAccessor.HttpContext.ThrowIfNull().GetUserId();
@@ -51,7 +51,7 @@ public static class ServiceCollectionExtension
                     .Combine(name)
                     .ToFile($"{userId}.db");
 
-                var factory = new SqliteDbConnectionFactory(dataSourceFile);
+                var factory = new AdoDatabase(new FileSqliteDbConnectionFactory(dataSourceFile));
 
                 if (dataSourceFile.Exists)
                 {
@@ -63,7 +63,7 @@ public static class ServiceCollectionExtension
                     dataSourceFile.Directory?.Create();
                 }
 
-                sp.GetRequiredService<IMigrator>().Migrate(factory);
+                sp.GetRequiredService<IMigrator>().MigrateAsync(factory, CancellationToken.None);
 
                 return factory;
             });

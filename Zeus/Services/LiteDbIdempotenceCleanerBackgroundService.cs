@@ -1,6 +1,7 @@
 ﻿using Gaia.Helpers;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Nestor.Db.Helpers;
 using Nestor.Db.Models;
 using UltraLiteDB;
 using Zeus.Helpers;
@@ -43,7 +44,7 @@ public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundServic
                     var database = _factory.Create(id);
 
                     await database.ExecuteAsync(
-                        db =>
+                        async db =>
                         {
                             var collection = db.GetIdempotentEntityCollection();
 
@@ -62,6 +63,7 @@ public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundServic
                             collection.Delete(
                                 Query.In("_id", deleteIds.Select(x => new BsonValue(x)))
                             );
+
                             _logger.DeleteIdempotentEntities(id, deleteIds);
                         },
                         ct

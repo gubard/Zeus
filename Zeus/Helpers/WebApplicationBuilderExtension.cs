@@ -1,4 +1,5 @@
 ﻿using System.Collections.Frozen;
+using System.Data.Common;
 using Gaia.Helpers;
 using Gaia.Models;
 using Gaia.Services;
@@ -25,7 +26,7 @@ public static class WebApplicationBuilderExtension
             TGetResponse,
             TPostResponse
         >(
-            FrozenDictionary<int, string> migrations,
+            FrozenDictionary<int, SqlQuery> migrations,
             string name,
             Action<WebApplicationBuilder> configure
         )
@@ -64,7 +65,7 @@ public static class WebApplicationBuilderExtension
             TPostRequest,
             TGetResponse,
             TPostResponse
-        >(FrozenDictionary<int, string> migrations, string name)
+        >(FrozenDictionary<int, SqlQuery> migrations, string name)
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
@@ -88,7 +89,7 @@ public static class WebApplicationBuilderExtension
             TPostRequest,
             TGetResponse,
             TPostResponse
-        >(FrozenDictionary<int, string> migrations, string name)
+        >(FrozenDictionary<int, SqlQuery> migrations, string name)
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
@@ -121,10 +122,11 @@ public static class WebApplicationBuilderExtension
             builder.Services.AddIdempotence(name);
             builder.Services.AddScoped<IFactory<DbValues>, DbValuesFactory>();
 
-            builder.Services.AddScoped<IDatabaseFactory>(sp => new ValueDatabaseFactory(
-                sp.GetRequiredService<GuidDatabaseFactory>()
-                    .Create(sp.GetRequiredService<IFactory<DbValues>>().Create().UserId)
-            ));
+            builder.Services.AddScoped<IDatabaseFactory<DbCommand>>(
+                sp => new ValueDatabaseFactory<DbCommand>(
+                    new AdoDatabase(sp.GetRequiredService<IDbConnectionFactory>())
+                )
+            );
 
             builder.Services.AddSingleton<IFactory<DbServiceOptions>>(
                 _ => new DbServiceOptionsFactory(new(true))

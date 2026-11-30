@@ -34,7 +34,7 @@ public static class ServiceProviderExtension
         {
             var migrator = serviceProvider.GetRequiredService<IMigrator>();
             using var scope = serviceProvider.CreateScope();
-            var factory = scope.ServiceProvider.GetRequiredService<IDbConnectionFactory>();
+            var factory = scope.ServiceProvider.GetRequiredService<IAdoDatabase>();
             await migrator.MigrateAsync(factory, ct);
         }
     }
