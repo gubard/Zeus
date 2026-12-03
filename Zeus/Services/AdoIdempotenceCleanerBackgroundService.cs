@@ -8,12 +8,12 @@ using Zeus.Helpers;
 
 namespace Zeus.Services;
 
-public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundService
+public sealed class AdoIdempotenceCleanerBackgroundService : BackgroundService
 {
-    public LiteDbIdempotenceCleanerBackgroundService(
+    public AdoIdempotenceCleanerBackgroundService(
         DirectoryInfo dbsDirectory,
         GuidDatabaseFactory factory,
-        ILogger<LiteDbIdempotenceCleanerBackgroundService> logger
+        ILogger<AdoIdempotenceCleanerBackgroundService> logger
     )
     {
         _dbsDirectory = dbsDirectory;
@@ -44,13 +44,13 @@ public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundServic
                     var database = _factory.Create(id);
 
                     await database.ExecuteAsync(
-                        async db =>
+                        async command =>
                         {
-                            var collection = db.GetIdempotentEntityCollection();
+                            var collection = await command
+                                .ReadIdempotentsAsync(IdempotentsExt.SelectQuery, ct)
+                                .ToArrayAsync();
 
                             var deleteIds = collection
-                                .FindAll()
-                                .Select(x => x.ToIdempotentEntity())
                                 .Where(x => DateTimeOffset.UtcNow - x.CreatedAt >= Offset)
                                 .Select(x => x.Id)
                                 .ToArray();
@@ -60,8 +60,9 @@ public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundServic
                                 return;
                             }
 
-                            collection.Delete(
-                                Query.In("_id", deleteIds.Select(x => new BsonValue(x)))
+                            await command.ExecuteNonQueryAsync(
+                                deleteIds.CreateDeleteIdempotentsQuery(),
+                                ct
                             );
 
                             _logger.DeleteIdempotentEntities(id, deleteIds);
@@ -76,7 +77,7 @@ public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundServic
         catch (OperationCanceledException) { }
         catch (Exception e)
         {
-            _logger.LogError(e, $"{nameof(LiteDbIdempotenceCleanerBackgroundService)} error");
+            _logger.LogError(e, $"{nameof(AdoIdempotenceCleanerBackgroundService)} error");
         }
     }
 
@@ -84,5 +85,5 @@ public sealed class LiteDbIdempotenceCleanerBackgroundService : BackgroundServic
 
     private readonly DirectoryInfo _dbsDirectory;
     private readonly GuidDatabaseFactory _factory;
-    private readonly ILogger<LiteDbIdempotenceCleanerBackgroundService> _logger;
+    private readonly ILogger<AdoIdempotenceCleanerBackgroundService> _logger;
 }

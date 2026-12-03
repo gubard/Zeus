@@ -21,10 +21,10 @@ public static class ServiceCollectionExtension
             serviceCollection.AddTransient<ISerializer, JsonSerializer>();
             serviceCollection.AddScoped<IIdempotenceService, LiteDbIdempotenceService>();
 
-            serviceCollection.AddHostedService(sp => new LiteDbIdempotenceCleanerBackgroundService(
+            serviceCollection.AddHostedService(sp => new AdoIdempotenceCleanerBackgroundService(
                 sp.GetRequiredService<IStorageService>().GetDbDirectory().Combine(name),
                 sp.GetRequiredService<GuidDatabaseFactory>(),
-                sp.GetRequiredService<ILogger<LiteDbIdempotenceCleanerBackgroundService>>()
+                sp.GetRequiredService<ILogger<AdoIdempotenceCleanerBackgroundService>>()
             ));
 
             return serviceCollection;
