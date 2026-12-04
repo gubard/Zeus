@@ -1,10 +1,10 @@
-﻿using Gaia.Helpers;
+﻿using System.Data.Common;
+using Gaia.Helpers;
 using Gaia.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Nestor.Db.LiteDb.Services;
 using Nestor.Db.Services;
 using Nestor.Db.Sqlite.Services;
 using Zeus.Services;
@@ -19,7 +19,7 @@ public static class ServiceCollectionExtension
         public IServiceCollection AddIdempotence(string name)
         {
             serviceCollection.AddTransient<ISerializer, JsonSerializer>();
-            serviceCollection.AddScoped<IIdempotenceService, LiteDbIdempotenceService>();
+            serviceCollection.AddScoped<IIdempotenceService, AdoDbIdempotenceService>();
 
             serviceCollection.AddHostedService(sp => new AdoIdempotenceCleanerBackgroundService(
                 sp.GetRequiredService<IStorageService>().GetDbDirectory().Combine(name),
@@ -41,6 +41,25 @@ public static class ServiceCollectionExtension
 
         public IServiceCollection AddZeusDb(string name)
         {
+            serviceCollection.AddScoped<IAdoDatabaseFactory, ValueAdoDatabaseFactory>();
+
+            serviceCollection.AddScoped<IDatabase<DbCommand>>(sp =>
+                sp.GetRequiredService<IAdoDatabase>()
+            );
+
+            serviceCollection.AddScoped<IDbConnectionFactory>(sp =>
+            {
+                var httpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>();
+                var userId = httpContextAccessor.HttpContext.ThrowIfNull().GetUserId();
+
+                var dataSourceFile = sp.GetRequiredService<IStorageService>()
+                    .GetDbDirectory()
+                    .Combine(name)
+                    .ToFile($"{userId}.db");
+
+                return new FileSqliteDbConnectionFactory(dataSourceFile);
+            });
+
             return serviceCollection.AddScoped<IAdoDatabase>(sp =>
             {
                 var httpContextAccessor = sp.GetRequiredService<IHttpContextAccessor>();
@@ -52,8 +71,8 @@ public static class ServiceCollectionExtension
                     .ToFile($"{userId}.db");
 
                 var factory = new AdoDatabase(
-                    new FileSqliteDbConnectionFactory(dataSourceFile),
-                    sp.GetRequiredService<ILogger>()
+                    sp.GetRequiredService<IDbConnectionFactory>(),
+                    sp.GetRequiredService<ILoggerFactory>()
                 );
 
                 if (dataSourceFile.Exists)

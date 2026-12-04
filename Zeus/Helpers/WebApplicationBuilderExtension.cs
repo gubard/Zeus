@@ -99,6 +99,7 @@ public static class WebApplicationBuilderExtension
                 options.Limits.MaxRequestBodySize = 10 * 1024 * 1024
             );
 
+            builder.Services.AddLogging();
             builder.Services.AddCors(o => o.AddAllowAllPolicy());
             builder.Services.AddOpenApi();
             builder.Services.AddAuthorization();
@@ -115,7 +116,7 @@ public static class WebApplicationBuilderExtension
                 new(
                     sp.GetRequiredService<IStorageService>(),
                     name,
-                    sp.GetRequiredService<ILogger>()
+                    sp.GetRequiredService<ILoggerFactory>()
                 )
             );
 
@@ -129,7 +130,7 @@ public static class WebApplicationBuilderExtension
                 sp => new ValueDatabaseFactory<DbCommand>(
                     new AdoDatabase(
                         sp.GetRequiredService<IDbConnectionFactory>(),
-                        sp.GetRequiredService<ILogger>()
+                        sp.GetRequiredService<ILoggerFactory>()
                     )
                 )
             );
@@ -142,7 +143,7 @@ public static class WebApplicationBuilderExtension
                 new(
                     sp.GetRequiredService<IStorageService>().GetDbDirectory().Combine(name),
                     sp.GetRequiredService<IMigrator>(),
-                    sp.GetRequiredService<ILogger>()
+                    sp.GetRequiredService<ILoggerFactory>()
                 )
             );
 

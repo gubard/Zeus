@@ -12,7 +12,7 @@ public interface IZeusMigrator
 
 public sealed class ZeusMigrator : IZeusMigrator
 {
-    public ZeusMigrator(DirectoryInfo dbsDirectory, IMigrator migrator, ILogger logger)
+    public ZeusMigrator(DirectoryInfo dbsDirectory, IMigrator migrator, ILoggerFactory logger)
     {
         _dbsDirectory = dbsDirectory;
         _migrator = migrator;
@@ -26,7 +26,7 @@ public sealed class ZeusMigrator : IZeusMigrator
 
     private readonly DirectoryInfo _dbsDirectory;
     private readonly IMigrator _migrator;
-    private readonly ILogger _logger;
+    private readonly ILoggerFactory _logger;
 
     private async ValueTask MigrateCore(CancellationToken ct)
     {

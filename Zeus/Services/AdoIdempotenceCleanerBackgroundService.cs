@@ -3,7 +3,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Nestor.Db.Helpers;
 using Nestor.Db.Models;
-using UltraLiteDB;
 using Zeus.Helpers;
 
 namespace Zeus.Services;
