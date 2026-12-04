@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using System.Data.Common;
 using Gaia.Services;
+using Microsoft.Extensions.Logging;
 using Nestor.Db.LiteDb.Services;
 using Nestor.Db.Services;
 using Nestor.Db.Sqlite.Services;
@@ -10,10 +11,11 @@ namespace Zeus.Services;
 
 public sealed class GuidDatabaseFactory
 {
-    public GuidDatabaseFactory(IStorageService storageService, string appName)
+    public GuidDatabaseFactory(IStorageService storageService, string appName, ILogger logger)
     {
         _storageService = storageService;
         _appName = appName;
+        _logger = logger;
     }
 
     public IDatabase<DbCommand> Create(Guid id)
@@ -26,6 +28,7 @@ public sealed class GuidDatabaseFactory
     private readonly ConcurrentDictionary<Guid, IDatabase<DbCommand>> _cache = new();
     private readonly IStorageService _storageService;
     private readonly string _appName;
+    private readonly ILogger _logger;
 
     private FileInfo CreateDbFile(Guid id)
     {
@@ -40,7 +43,7 @@ public sealed class GuidDatabaseFactory
         }
 
         var file = CreateDbFile(id);
-        var database = new AdoDatabase(new FileSqliteDbConnectionFactory(file));
+        var database = new AdoDatabase(new FileSqliteDbConnectionFactory(file), _logger);
         _cache.TryAdd(id, database);
     }
 }

@@ -51,7 +51,10 @@ public static class ServiceCollectionExtension
                     .Combine(name)
                     .ToFile($"{userId}.db");
 
-                var factory = new AdoDatabase(new FileSqliteDbConnectionFactory(dataSourceFile));
+                var factory = new AdoDatabase(
+                    new FileSqliteDbConnectionFactory(dataSourceFile),
+                    sp.GetRequiredService<ILogger>()
+                );
 
                 if (dataSourceFile.Exists)
                 {

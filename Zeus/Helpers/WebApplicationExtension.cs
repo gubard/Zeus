@@ -22,8 +22,8 @@ public static class WebApplicationExtension
     >(this WebApplication app)
         where TServiceInterface : class,
             IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
-        where TGetResponse : IValidationErrors, new()
-        where TPostResponse : class, IValidationErrors, new()
+        where TGetResponse : notnull, new()
+        where TPostResponse : class, new()
     {
         if (app.Environment.IsDevelopment())
         {
@@ -56,17 +56,27 @@ public static class WebApplicationExtension
                 {
                     var idempotentId = accessor.HttpContext.ThrowIfNull().GetIdempotentId();
                     logger.PostRequestId(idempotentId);
-                    var value = await idempotenceService.GetAsync<TPostResponse>(idempotentId, ct);
 
-                    if (value is not null)
+                    var idempotence = await idempotenceService.GetAsync<TPostResponse>(
+                        idempotentId,
+                        ct
+                    );
+
+                    if (idempotence is not null)
                     {
-                        return value;
+                        return Results.Ok(idempotence);
                     }
 
-                    value = await service.PostAsync(idempotentId, request, ct);
+                    var result = await service.PostAsync(idempotentId, request, ct);
+
+                    if (!result.TryGet(out var value, out var error))
+                    {
+                        return Results.BadRequest(error);
+                    }
+
                     await idempotenceService.AddAsync(idempotentId, value, ct);
 
-                    return value;
+                    return Results.Ok(value);
                 }
             )
             .RequireAuthorization()

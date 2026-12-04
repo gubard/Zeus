@@ -7,7 +7,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Nestor.Db.LiteDb.Services;
 using Nestor.Db.Models;
 using Nestor.Db.Services;
 using Zeus.Services;
@@ -33,8 +32,8 @@ public static class WebApplicationBuilderExtension
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
-            where TGetResponse : IValidationErrors, new()
-            where TPostResponse : class, IValidationErrors, new()
+            where TGetResponse : notnull, new()
+            where TPostResponse : class, new()
         {
             builder.AddServicesZeus<
                 TServiceInterface,
@@ -69,8 +68,8 @@ public static class WebApplicationBuilderExtension
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
-            where TGetResponse : IValidationErrors, new()
-            where TPostResponse : class, IValidationErrors, new()
+            where TGetResponse : notnull, new()
+            where TPostResponse : class, new()
         {
             return CreateAndRunZeusApp<
                 TServiceInterface,
@@ -93,8 +92,8 @@ public static class WebApplicationBuilderExtension
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
-            where TGetResponse : IValidationErrors, new()
-            where TPostResponse : IValidationErrors, new()
+            where TGetResponse : notnull, new()
+            where TPostResponse : notnull, new()
         {
             builder.WebHost.ConfigureKestrel(options =>
                 options.Limits.MaxRequestBodySize = 10 * 1024 * 1024
@@ -113,7 +112,11 @@ public static class WebApplicationBuilderExtension
             builder.Services.AddTransient<TServiceInterface, TService>();
 
             builder.Services.AddSingleton<GuidDatabaseFactory>(sp =>
-                new(sp.GetRequiredService<IStorageService>(), name)
+                new(
+                    sp.GetRequiredService<IStorageService>(),
+                    name,
+                    sp.GetRequiredService<ILogger>()
+                )
             );
 
             builder.Services.AddTransient<IMigrator>(_ => new Migrator(migrations));
@@ -124,7 +127,10 @@ public static class WebApplicationBuilderExtension
 
             builder.Services.AddScoped<IDatabaseFactory<DbCommand>>(
                 sp => new ValueDatabaseFactory<DbCommand>(
-                    new AdoDatabase(sp.GetRequiredService<IDbConnectionFactory>())
+                    new AdoDatabase(
+                        sp.GetRequiredService<IDbConnectionFactory>(),
+                        sp.GetRequiredService<ILogger>()
+                    )
                 )
             );
 
@@ -135,7 +141,8 @@ public static class WebApplicationBuilderExtension
             builder.Services.AddTransient<IZeusMigrator, ZeusMigrator>(sp =>
                 new(
                     sp.GetRequiredService<IStorageService>().GetDbDirectory().Combine(name),
-                    sp.GetRequiredService<IMigrator>()
+                    sp.GetRequiredService<IMigrator>(),
+                    sp.GetRequiredService<ILogger>()
                 )
             );
 
