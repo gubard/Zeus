@@ -35,7 +35,7 @@ public sealed class ZeusMigrator : IZeusMigrator
             _dbsDirectory.Create();
         }
 
-        var files = _dbsDirectory.GetFiles("*.db");
+        var files = _dbsDirectory.GetFiles("*.sqlite");
 
         foreach (var file in files)
         {

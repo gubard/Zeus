@@ -55,7 +55,7 @@ public static class ServiceCollectionExtension
                 var dataSourceFile = sp.GetRequiredService<IStorageService>()
                     .GetDbDirectory()
                     .Combine(name)
-                    .ToFile($"{userId}.db");
+                    .ToFile($"{userId}.sqlite");
 
                 return new FileSqliteDbConnectionFactory(dataSourceFile);
             });
@@ -68,7 +68,7 @@ public static class ServiceCollectionExtension
                 var dataSourceFile = sp.GetRequiredService<IStorageService>()
                     .GetDbDirectory()
                     .Combine(name)
-                    .ToFile($"{userId}.db");
+                    .ToFile($"{userId}.sqlite");
 
                 var factory = new AdoDatabase(
                     sp.GetRequiredService<IDbConnectionFactory>(),
