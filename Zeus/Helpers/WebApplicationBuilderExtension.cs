@@ -26,7 +26,7 @@ public static class WebApplicationBuilderExtension
             TGetResponse,
             TPostResponse
         >(
-            FrozenDictionary<int, SqlQuery> migrations,
+            FrozenDictionary<string, SqlQuery> migrations,
             string name,
             Action<WebApplicationBuilder> configure
         )
@@ -65,7 +65,7 @@ public static class WebApplicationBuilderExtension
             TPostRequest,
             TGetResponse,
             TPostResponse
-        >(FrozenDictionary<int, SqlQuery> migrations, string name)
+        >(FrozenDictionary<string, SqlQuery> migrations, string name)
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
@@ -89,7 +89,7 @@ public static class WebApplicationBuilderExtension
             TPostRequest,
             TGetResponse,
             TPostResponse
-        >(FrozenDictionary<int, SqlQuery> migrations, string name)
+        >(FrozenDictionary<string, SqlQuery> migrations, string name)
             where TServiceInterface : class,
                 IService<TGetRequest, TPostRequest, TGetResponse, TPostResponse>
             where TService : class, TServiceInterface
