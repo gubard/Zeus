@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Nestor.Db.Models;
 using Nestor.Db.Services;
+using Serilog;
 using Zeus.Services;
 
 namespace Zeus.Helpers;
@@ -97,6 +98,13 @@ public static class WebApplicationBuilderExtension
         {
             builder.WebHost.ConfigureKestrel(options =>
                 options.Limits.MaxRequestBodySize = 10 * 1024 * 1024
+            );
+
+            builder.Host.UseSerilog(
+                (context, services, configuration) =>
+                    configuration
+                        .ReadFrom.Configuration(context.Configuration)
+                        .ReadFrom.Services(services)
             );
 
             builder.Services.AddLogging();
